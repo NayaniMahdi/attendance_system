@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Remove Employee - Employee Attendance System{% endblock %}
+
+{% block head %}
+<style>
+    .form-container {
+        max-width: 500px;
+        margin: 0 auto;
+    }
+    
+    .employee-list {
+        margin-top: 1rem;
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid var(--gray-light);
+        border-radius: 4px;
+    }
+    
+    .employee-item {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--gray-light);
+    }
+    
+    .employee-item:last-child {
+        border-bottom: none;
+    }
+    
+    .employee-item input[type="radio"] {
+        margin-right: 1rem;
+    }
+    
+    .employee-item label {
+        flex-grow: 1;
+        cursor: pointer;
+    }
+    
+    .warning {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        background-color: #fff3cd;
+        border-left: 4px solid #ffc107;
+        border-radius: 4px;
+        color: #856404;
+    }
+    
+    .warning h3 {
+        margin-bottom: 0.5rem;
+        color: #856404;
+    }
+    
+    .no-employees {
+        padding: 2rem;
+        text-align: center;
+        color: var(--gray);
+        font-style: italic;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2 class="card-title">Remove Employee</h2>
+    
+    <div class="form-container">
+        {% if employees %}
+        <form action="/remove_employee" method="POST">
+            <div class="form-group">
+                <label>Select Employee to Remove</label>
+                <div class="employee-list">
+                    {% for employee in employees %}
+                    <div class="employee-item">
+                        <input type="radio" id="employee-{{ employee.id }}" name="employee_id" value="{{ employee.id }}" required>
+                        <label for="employee-{{ employee.id }}">{{ employee.name }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="warning">
+                <h3><i class="fas fa-exclamation-triangle"></i> Warning</h3>
+                <p>Removing an employee will deactivate their account and remove their face data. This action cannot be undone.</p>
+            </div>
+            
+            <div class="form-group" style="margin-top: 1.5rem;">
+                <button type="submit" class="btn">
+                    <i class="fas fa-user-minus"></i> Remove Employee
+                </button>
+                <a href="/dashboard" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+        {% else %}
+        <div class="no-employees">
+            <p>No employees found in the system.</p>
+            <a href="/add_employee" class="btn" style="margin-top: 1rem;">
+                <i class="fas fa-user-plus"></i> Add Employee
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

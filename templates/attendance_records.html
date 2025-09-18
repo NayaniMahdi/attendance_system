@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendance Records - Employee Attendance System{% endblock %}
+
+{% block head %}
+<style>
+    .filters-container {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .filter-group {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .filter-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--navy-blue);
+    }
+
+    .filter-group select,
+    .filter-group input[type="date"] {
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid var(--gray-light);
+        border-radius: 4px;
+    }
+
+    .filter-actions {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.5rem;
+    }
+
+    .apply-filters {
+        background-color: var(--navy-blue);
+        color: var(--white);
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .apply-filters:hover {
+        background-color: var(--navy-blue-dark);
+    }
+
+    .reset-filters {
+        background-color: var(--gray-light);
+        color: var(--navy-blue);
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .reset-filters:hover {
+        background-color: var(--gray);
+    }
+
+    .records-table {
+        width: 100%;
+        margin-top: 1rem;
+    }
+
+    .no-records {
+        text-align: center;
+        padding: 2rem;
+        color: var(--gray);
+        font-style: italic;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="dashboard-header">
+        <h2 class="card-title">Attendance Records</h2>
+    </div>
+
+    <form method="get" action="{{ url_for('attendance_records') }}">
+        <div class="filters-container">
+            <div class="filter-group">
+                <label for="date">Date:</label>
+                <input type="date" id="date" name="date" value="{{ request.args.get('date', '') }}">
+            </div>
+            <div class="filter-group">
+                <label for="employee">Employee:</label>
+                <select id="employee" name="employee_id">
+                    <option value="">All Employees</option>
+                    {% for employee in employees %}
+                    <option value="{{ employee.id }}" {% if request.args.get('employee_id')|int == employee.id %}selected{% endif %}>
+                        {{ employee.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="apply-filters">Apply Filters</button>
+                <a href="{{ url_for('attendance_records') }}" class="reset-filters">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="records-table">
+        {% if records %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Employee Name</th>
+                    <th>Time In</th>
+                    <th>Time Out</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ record.employee_name }}</td>
+                    <td>{{ record.time_in.strftime('%H:%M:%S') }}</td>
+                    <td>{{ record.time_out.strftime('%H:%M:%S') if record.time_out else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="no-records">
+            <p>No attendance records found for the selected filters.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

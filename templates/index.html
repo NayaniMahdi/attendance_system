@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Employee Attendance System{% endblock %}
+
+{% block head %}
+<style>
+    .camera-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    #video-container {
+        position: relative;
+        width: 640px;
+        height: 480px;
+        margin: 0 auto;
+        border: 3px solid var(--navy-blue);
+        border-radius: 8px;
+        overflow: hidden;
+        background-color: #000;
+    }
+    
+    #video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    
+    #canvas {
+        display: none;
+    }
+    
+    .camera-controls {
+        margin-top: 1rem;
+        display: flex;
+        gap: 1rem;
+    }
+    
+    .status-container {
+        margin-top: 1rem;
+        padding: 1rem;
+        background-color: var(--white);
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    }
+    
+    #status {
+        font-size: 1.2rem;
+        font-weight: 500;
+        color: var(--navy-blue);
+    }
+    
+    .face-box {
+        position: absolute;
+        border: 2px solid #00ff00;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        box-sizing: border-box;
+    }
+    
+    .face-label {
+        background-color: #00ff00;
+        color: white;
+        padding: 2px 6px;
+        font-size: 12px;
+        text-align: center;
+    }
+    
+    .instructions {
+        margin-top: 1rem;
+        padding: 1rem;
+        background-color: var(--white);
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .instructions h3 {
+        color: var(--navy-blue);
+        margin-bottom: 0.5rem;
+    }
+    
+    .instructions ul {
+        padding-left: 1.5rem;
+    }
+    
+    .instructions li {
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2 class="card-title">Face Recognition Attendance</h2>
+    
+    <div class="camera-container">
+        <div id="video-container">
+            <video id="video" autoplay playsinline></video>
+        </div>
+        
+        <canvas id="canvas"></canvas>
+        
+        <div class="camera-controls">
+            <button id="start-camera" class="btn"><i class="fas fa-video"></i> Start Camera</button>
+            <button id="stop-camera" class="btn btn-secondary" disabled><i class="fas fa-video-slash"></i> Stop Camera</button>
+        </div>
+        
+        <div class="status-container">
+            <p id="status">Camera is off. Click "Start Camera" to begin.</p>
+        </div>
+    </div>
+</div>
+
+<div class="instructions card">
+    <h3>How to Mark Attendance</h3>
+    <ul>
+        <li>Start the camera by clicking the "Start Camera" button.</li>
+        <li>Position your face in front of the camera.</li>
+        <li>Blink to verify you are a real person.</li>
+        <li>The system will automatically mark your attendance when it recognizes you.</li>
+        <li>A cooldown period prevents multiple attendance marks in a short time.</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const startButton = document.getElementById('start-camera');
+        const stopButton = document.getElementById('stop-camera');
+        const statusElement = document.getElementById('status');
+        const videoContainer = document.getElementById('video-container');
+        
+        let stream = null;
+        let isRunning = false;
+        let processingFrame = false;
+        let frameInterval = null;
+        
+        // Start camera
+        startButton.addEventListener('click', async function() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640,
+                        height: 480,
+                        facingMode: 'user'
+                    } 
+                });
+                
+                video.srcObject = stream;
+                isRunning = true;
+                startButton.disabled = true;
+                stopButton.disabled = false;
+                statusElement.textContent = 'Camera is active. Position your face in the frame.';
+                
+                // Start processing frames
+                frameInterval = setInterval(processFrame, 200); // Process every 200ms
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                statusElement.textContent = 'Error accessing camera. Please check permissions.';
+            }
+        });
+        
+        // Stop camera
+        stopButton.addEventListener('click', function() {
+            stopCamera();
+        });
+        
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            
+            if (frameInterval) {
+                clearInterval(frameInterval);
+                frameInterval = null;
+            }
+            
+            isRunning = false;
+            startButton.disabled = false;
+            stopButton.disabled = true;
+            statusElement.textContent = 'Camera is off. Click "Start Camera" to begin.';
+            
+            // Remove any face boxes
+            const faceBoxes = document.querySelectorAll('.face-box');
+            faceBoxes.forEach(box => box.remove());
+        }
+        
+        async function processFrame() {
+            if (!isRunning || processingFrame) return;
+            
+            processingFrame = true;
+            
+            try {
+                // Draw current video frame to canvas
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Get image data as base64
+                const imageData = canvas.toDataURL('image/jpeg', 0.8);
+                
+                // Send to server for processing
+                const response = await fetch('/process_frame', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ image: imageData })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Server error processing frame');
+                }
+                
+                const result = await response.json();
+                
+                // Remove existing face boxes
+                const faceBoxes = document.querySelectorAll('.face-box');
+                faceBoxes.forEach(box => box.remove());
+                
+                // Draw face boxes
+                if (result.faces && result.faces.length > 0) {
+                    const videoWidth = video.videoWidth;
+                    const videoHeight = video.videoHeight;
+                    const containerWidth = videoContainer.offsetWidth;
+                    const containerHeight = videoContainer.offsetHeight;
+                    
+                    const scaleX = containerWidth / videoWidth;
+                    const scaleY = containerHeight / videoHeight;
+                    
+                    result.faces.forEach(face => {
+                        const { top, right, bottom, left } = face.location;
+                        
+                        // Create face box
+                        const faceBox = document.createElement('div');
+                        faceBox.className = 'face-box';
+                        faceBox.style.top = `${top * scaleY}px`;
+                        faceBox.style.left = `${left * scaleX}px`;
+                        faceBox.style.width = `${(right - left) * scaleX}px`;
+                        faceBox.style.height = `${(bottom - top) * scaleY}px`;
+                        
+                        // Create face label
+                        const faceLabel = document.createElement('div');
+                        faceLabel.className = 'face-label';
+                        faceLabel.textContent = face.name;
+                        
+                        faceBox.appendChild(faceLabel);
+                        videoContainer.appendChild(faceBox);
+                    });
+                }
+                
+                // Update status if attendance was marked
+                if (result.attendance_marked && result.name) {
+                    statusElement.textContent = `Attendance marked for ${result.name}!`;
+                    
+                    // Reset status after 3 seconds
+                    setTimeout(() => {
+                        if (isRunning) {
+                            statusElement.textContent = 'Camera is active. Position your face in the frame.';
+                        }
+                    }, 3000);
+                }
+                
+            } catch (err) {
+                console.error('Error processing frame:', err);
+            } finally {
+                processingFrame = false;
+            }
+        }
+        
+        // Clean up on page unload
+        window.addEventListener('beforeunload', function() {
+            stopCamera();
+        });
+    });
+</script>
+{% endblock %}

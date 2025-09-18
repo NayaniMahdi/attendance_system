@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - Employee Attendance System{% endblock %}
+
+{% block head %}
+<style>
+    .form-container {
+        max-width: 500px;
+        margin: 0 auto;
+    }
+    
+    .setting-card {
+        background-color: var(--white);
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .setting-card h3 {
+        color: var(--navy-blue);
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--gray-light);
+    }
+    
+    .setting-description {
+        margin-bottom: 1rem;
+        color: var(--gray);
+    }
+    
+    .range-container {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .range-container input[type="range"] {
+        flex-grow: 1;
+    }
+    
+    .range-value {
+        min-width: 60px;
+        text-align: center;
+        font-weight: bold;
+        color: var(--navy-blue);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2 class="card-title">System Settings</h2>
+    
+    <div class="form-container">
+        <form action="/settings" method="POST">
+            <div class="setting-card">
+                <h3><i class="fas fa-clock"></i> Cooldown Period</h3>
+                <p class="setting-description">Set the minimum time (in minutes) between attendance marks for the same employee.</p>
+                
+                <div class="form-group">
+                    <div class="range-container">
+                        <input type="range" id="cooldown" name="cooldown" min="1" max="60" value="{{ cooldown_minutes }}" oninput="updateCooldownValue(this.value)">
+                        <span class="range-value" id="cooldown-value">{{ cooldown_minutes }} min</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn">
+                    <i class="fas fa-save"></i> Save Settings
+                </button>
+                <a href="/dashboard" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function updateCooldownValue(value) {
+        document.getElementById('cooldown-value').textContent = value + ' min';
+    }
+</script>
+{% endblock %}

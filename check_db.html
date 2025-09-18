@@ -1,0 +1,19 @@
+<html>
+<head>
+    <title>DB Status</title>
+</head>
+<body>
+    <h1>Database Status</h1>
+    <pre id="status">Loading...</pre>
+    <script>
+        fetch('http://localhost:5000/db_status')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('status').textContent = JSON.stringify(data, null, 2);
+            })
+            .catch(error => {
+                document.getElementById('status').textContent = 'Error: ' + error;
+            });
+    </script>
+</body>
+</html>
